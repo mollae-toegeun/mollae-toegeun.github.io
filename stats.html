@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>몰래 퇴근 집계</title>
+<style>
+body{margin:0;padding:28px 20px;background:#fff4e6;color:#35173f;font:16px/1.5 "IBM Plex Sans KR","Malgun Gothic",sans-serif}
+main{max-width:900px;margin:auto}
+h1{margin:0 0 4px;font-size:26px}
+p{margin:6px 0}
+.wrap{overflow-x:auto;margin:20px 0}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:9px 10px;text-align:right;white-space:nowrap;border-bottom:1px solid #35173f2e}
+th:first-child,td:first-child{text-align:left}
+tr.sum td{font-weight:700;border-top:2px solid #35173f}
+button{font:inherit;font-weight:700;padding:8px 16px;border:0;border-radius:8px;background:#35173f;color:#fff4e6;cursor:pointer}
+button:disabled{opacity:.5}
+small{color:#35173fcc}
+.hint{display:none;font-size:14px;margin-top:14px}
+@media(max-width:820px){.hint{display:block}.wrap{margin-top:6px}th:first-child,td:first-child{position:sticky;left:0;background:#fff4e6}}
+</style>
+</head>
+<body>
+<main>
+<h1>몰래 퇴근 집계</h1>
+<p id="state" role="status"></p>
+<button id="again">새로고침</button>
+<p class="hint">표를 옆으로 밀면 더 보입니다.</p>
+<div class="wrap"><table>
+<thead><tr><th>날짜</th><th>방문</th><th>처음 옴</th><th>시작</th><th>쉬움 완주</th><th>보통 완주</th><th>어려움 완주</th><th>일 남김</th><th>실패</th><th>오늘의 사무실</th><th>공유</th></tr></thead>
+<tbody id="rows"></tbody></table></div>
+<small>
+<p>방문은 하루에 기기 한 대당 한 번 셉니다. 같은 사람이 휴대폰과 PC로 들어오면 2로 나옵니다.</p>
+<p>완주 칸은 '다 끝내고 퇴근한 판 / 시작한 판'입니다. 시작만 하고 창을 닫은 판도 시작에 들어갑니다.</p>
+<p>공유는 버튼을 누른 횟수입니다. 실제로 보냈는지는 알 수 없습니다.</p>
+</small>
+</main>
+<script>
+const BASE='https://abacus.jasoncameron.dev/get/mollae-toegeun/',KEYS=['v','n','s0','s1','s2','w0','w1','w2','e','f','d','q'],DAYS=7,FIRST='2026-12-29';
+const $=id=>document.getElementById(id),wait=ms=>new Promise(r=>setTimeout(r,ms));
+const dayKey=i=>new Date(Date.now()+9*3600e3-i*864e5).toISOString().slice(0,10);
+// 서비스가 10초에 30번까지만 받으므로 간격을 두고, 지난 날의 값은 저장해 두고 다시 쓴다
+async function get(k){
+  for(let i=0;i<4;i++){
+    const r=await fetch(BASE+k,{cache:'no-store'});
+    if(r.status===404)return 0;
+    if(r.ok)return (await r.json()).value;
+    if(r.status!==429)throw Error(r.status);
+    await wait(5000);
+  }
+  throw Error(429);
+}
+const rate=(w,s)=>s?`${w}/${s} (${Math.round(w/s*100)}%)`:'-';
+function row(name,c,cls=''){
+  const v=[name,c.v,c.n,c.s0+c.s1+c.s2,rate(c.w0,c.s0),rate(c.w1,c.s1),rate(c.w2,c.s2),c.e,c.f,c.d,c.q];
+  return `<tr class="${cls}">${v.map(x=>`<td>${x}</td>`).join('')}</tr>`;
+}
+async function load(){
+  $('again').disabled=true;const all=[];
+  try{
+    for(let i=0;i<DAYS;i++){
+      const d=dayKey(i);if(d<FIRST)break;
+      $('state').textContent=`${d} 불러오는 중…`;
+      let c=null;try{c=JSON.parse(localStorage.getItem('mt-'+d))}catch{}
+      if(!c){
+        c={};for(const k of KEYS){c[k]=await get(d+'-'+k);await wait(340)}
+        // 자정 직후 늦게 들어온 값이 있을 수 있어 이틀 지난 날만 저장한다
+        if(i>=2)try{localStorage.setItem('mt-'+d,JSON.stringify(c))}catch{}
+      }
+      all.push([d,c]);
+      const sum={};KEYS.forEach(k=>sum[k]=all.reduce((a,[,q])=>a+q[k],0));
+      $('rows').innerHTML=all.map(([n,q])=>row(n,q)).join('')+(all.length>1?row('합계',sum,'sum'):'');
+    }
+    $('state').textContent=`${new Date().toLocaleTimeString('ko-KR')} 기준, 최근 ${all.length}일`;
+  }catch(e){$('state').textContent=`집계 서비스에서 값을 가져오지 못했습니다(${e.message}). 잠시 뒤 다시 눌러 주세요.`}
+  $('again').disabled=false;
+}
+$('again').onclick=load;load();
+</script>
+</body>
+</html>
