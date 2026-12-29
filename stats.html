@@ -29,16 +29,17 @@ small{color:#35173fcc}
 <button id="again">새로고침</button>
 <p class="hint">표를 옆으로 밀면 더 보입니다.</p>
 <div class="wrap"><table>
-<thead><tr><th>날짜</th><th>방문</th><th>처음 옴</th><th>시작</th><th>쉬움 완주</th><th>보통 완주</th><th>어려움 완주</th><th>일 남김</th><th>실패</th><th>오늘의 사무실</th><th>공유</th></tr></thead>
+<thead><tr><th>날짜</th><th>방문</th><th>처음 옴</th><th>시작</th><th>쉬움 완주</th><th>보통 완주</th><th>어려움 완주</th><th>일 남김</th><th>실패</th><th>오늘의 사무실</th><th>공유</th><th>연습 끝냄</th></tr></thead>
 <tbody id="rows"></tbody></table></div>
 <small>
 <p>방문은 하루에 기기 한 대당 한 번 셉니다. 같은 사람이 휴대폰과 PC로 들어오면 2로 나옵니다.</p>
 <p>완주 칸은 '다 끝내고 퇴근한 판 / 시작한 판'입니다. 시작만 하고 창을 닫은 판도 시작에 들어갑니다.</p>
+<p>연습 끝냄은 '첫 연습을 끝까지 한 횟수 / 시작한 횟수'입니다. 건너뛴 것은 끝낸 횟수에 들어가지 않습니다.</p>
 <p>공유는 버튼을 누른 횟수입니다. 실제로 보냈는지는 알 수 없습니다.</p>
 </small>
 </main>
 <script>
-const BASE='https://abacus.jasoncameron.dev/get/mollae-toegeun/',KEYS=['v','n','s0','s1','s2','w0','w1','w2','e','f','d','q'],DAYS=7,FIRST='2026-12-29';
+const BASE='https://abacus.jasoncameron.dev/get/mollae-toegeun/',KEYS=['v','n','s0','s1','s2','w0','w1','w2','e','f','d','q','l','k'],DAYS=7,FIRST='2026-12-29';
 const $=id=>document.getElementById(id),wait=ms=>new Promise(r=>setTimeout(r,ms));
 const dayKey=i=>new Date(Date.now()+9*3600e3-i*864e5).toISOString().slice(0,10);
 // 서비스가 10초에 30번까지만 받으므로 간격을 두고, 지난 날의 값은 저장해 두고 다시 쓴다
@@ -54,7 +55,7 @@ async function get(k){
 }
 const rate=(w,s)=>s?`${w}/${s} (${Math.round(w/s*100)}%)`:'-';
 function row(name,c,cls=''){
-  const v=[name,c.v,c.n,c.s0+c.s1+c.s2,rate(c.w0,c.s0),rate(c.w1,c.s1),rate(c.w2,c.s2),c.e,c.f,c.d,c.q];
+  const v=[name,c.v,c.n,c.s0+c.s1+c.s2,rate(c.w0,c.s0),rate(c.w1,c.s1),rate(c.w2,c.s2),c.e,c.f,c.d,c.q,rate(c.k,c.l)];
   return `<tr class="${cls}">${v.map(x=>`<td>${x}</td>`).join('')}</tr>`;
 }
 async function load(){
@@ -70,7 +71,7 @@ async function load(){
         if(i>=2)try{localStorage.setItem('mt-'+d,JSON.stringify(c))}catch{}
       }
       all.push([d,c]);
-      const sum={};KEYS.forEach(k=>sum[k]=all.reduce((a,[,q])=>a+q[k],0));
+      const sum={};KEYS.forEach(k=>sum[k]=all.reduce((a,[,q])=>a+(q[k]||0),0));
       $('rows').innerHTML=all.map(([n,q])=>row(n,q)).join('')+(all.length>1?row('합계',sum,'sum'):'');
     }
     $('state').textContent=`${new Date().toLocaleTimeString('ko-KR')} 기준, 최근 ${all.length}일`;
