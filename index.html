@@ -71,7 +71,17 @@ button:focus-visible{outline:3px solid var(--green);outline-offset:3px}
 #guide p{margin:0;flex:1;font-weight:700;font-size:15px;line-height:1.35}#guide b{color:#c22a35;margin-right:4px}
 #guide button{min-height:44px;padding:6px 10px;font-size:13px;flex:none}
 .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}.row button{flex:1 1 calc(50% - 5px);padding:12px 8px}
-#cardBox{margin-top:16px;text-align:center}#cardImg{height:clamp(140px,calc(100vh - 525px),300px);border-radius:10px;box-shadow:0 4px 0 #d9b9a3;vertical-align:top}
+#rankLine{font-weight:700;padding:10px 14px;border-radius:12px;background:var(--plum);color:#fff}#rankLine b{color:#ffe04a;font-size:20px}
+#who{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:15px}#who span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#who button{min-height:44px;padding:6px 14px;font-size:14px}
+#board{position:fixed;left:50%;top:max(16px,4vh);transform:translateX(-50%);width:min(440px,calc(100% - 32px));max-height:calc(100% - 32px);overflow:auto;touch-action:pan-y;background:var(--paper);border-radius:20px;padding:22px 24px 16px;box-shadow:0 10px 0 #1d0a24,0 0 0 100vmax #1d0a24b3;z-index:5}
+#board h2{font-size:30px}#board p{margin:10px 0 0;font-size:14px}
+#nameForm{display:flex;gap:8px;margin-top:14px}#nameForm input{flex:1;font:600 16px/1.2 "IBM Plex Sans KR",sans-serif;color:var(--plum);padding:10px 12px;border:2px solid #d9b9a3;border-radius:12px;background:#fff;-webkit-user-select:text;user-select:text}
+#nameForm input:focus-visible{outline:3px solid var(--green);outline-offset:1px}
+#rLevels{display:flex;gap:8px;margin-top:14px}#rLevels button{flex:1;min-height:44px;padding:8px 4px}#rLevels button[aria-pressed=true]{background:var(--plum);color:#fff}
+#rList{list-style:none;margin:12px 0 0;padding:0;min-height:120px}#rList li{display:flex;gap:10px;align-items:baseline;padding:7px 10px;border-radius:8px}#rList li:nth-child(even){background:#f3d9c466}
+#rList li.me{background:#ffe04a}#rList li.gap{margin-top:14px}#rList b{min-width:2.2em;font-variant-numeric:tabular-nums}#rList span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#rList small{color:#6d4a75;margin-left:5px}#rList i{font-style:normal;font-size:14px;white-space:nowrap;font-variant-numeric:tabular-nums}
+#rClose{width:100%;margin-top:14px;position:sticky;bottom:0;box-shadow:0 8px 0 8px var(--paper)}
+#cardBox{margin-top:16px;text-align:center}#cardImg{height:clamp(140px,calc(100vh - 585px),300px);border-radius:10px;box-shadow:0 4px 0 #d9b9a3;vertical-align:top}
 </style>
 <div id="list" hidden></div>
 <div id="pad" hidden aria-hidden="true"><i>◀</i><i>▶</i><i>▲</i><i>▼</i></div>
@@ -81,10 +91,11 @@ button:focus-visible{outline:3px solid var(--green);outline-offset:3px}
 <main id="sheet">
   <h1 id="title">몰래 퇴근</h1>
   <p id="msg"><b>방향키로 움직이고, 스페이스로 행동.</b><br>오늘 할 일을 다 끝내고 로비로 퇴근하세요. 상사가 보는 <b>빨간 시야</b> 안에서 움직이면 들킵니다. 멈추거나, 벽과 파티션 뒤로 숨으세요. 동료 부탁을 해주면 들켜도 한 번 봐주는 <b>♥</b>가 생깁니다.</p>
+  <p id="rankLine" hidden></p>
   <div id="facts" hidden></div>
-  <p id="about"><b>오늘의 사무실</b>은 매일 바뀌고, 그날은 모두 같은 배치예요. 난이도마다 하루 3번까지.<br><small>방문과 플레이 횟수만 익명으로 셉니다.</small></p>
+  <p id="about"><b>오늘의 사무실</b>은 매일 바뀌고, 그날은 모두 같은 배치예요. 난이도마다 하루 3번까지.<br><small id="privacy">방문과 플레이 횟수만 익명으로 셉니다.</small></p>
   <div id="cardBox" hidden><img id="cardImg" alt=""></div>
-  <div class="row"><button class="main" id="go">월~금 도전하기</button><button id="today">오늘의 사무실</button><button id="save" hidden>카드 저장</button><button id="copy" hidden>결과 복사</button><button id="fresh" hidden>월요일부터</button><button id="camp" hidden>월~금 도전</button><button id="learn" hidden>조작 연습</button></div>
+  <div class="row"><button class="main" id="go">월~금 도전하기</button><button id="today">오늘의 사무실</button><button id="ranks" hidden>전체 순위</button><button id="save" hidden>카드 저장</button><button id="copy" hidden>결과 복사</button><button id="fresh" hidden>월요일부터</button><button id="camp" hidden>월~금 도전</button><button id="learn" hidden>조작 연습</button></div>
 </main>
 <section id="brief" aria-labelledby="bTitle" hidden>
   <h2 id="bTitle"></h2>
@@ -92,7 +103,17 @@ button:focus-visible{outline:3px solid var(--green);outline-offset:3px}
   <p id="bNote"></p>
   <div id="levels" role="group" aria-label="난이도"><button>쉬움</button><button>보통</button><button>어려움</button></div>
   <p id="lvSay"></p>
+  <div id="who" hidden><span id="whoName"></span><button id="rename">바꾸기</button></div>
   <button class="main" id="leave">시작하기</button>
+</section>
+<section id="board" role="dialog" aria-modal="true" aria-labelledby="rTitle" hidden>
+  <h2 id="rTitle">전체 순위</h2>
+  <form id="nameForm"><input id="nameIn" maxlength="10" aria-label="닉네임" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done"><button>저장</button></form>
+  <p id="nameSay" aria-live="polite"></p>
+  <div id="rLevels" role="group" aria-label="순위를 볼 난이도"><button>쉬움</button><button>보통</button><button>어려움</button></div>
+  <p id="rSay" aria-live="polite"></p>
+  <ol id="rList"></ol>
+  <button class="main" id="rClose">닫기</button>
 </section>
 <canvas id="card" hidden></canvas>
 <div id="live" aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></div>
@@ -427,9 +448,9 @@ function finish(kind){
   setTimeout(()=>{sheet(title,msg,facts,{day:'다음 날 출근',reset:'다시 월요일',retry:'다시 시도'}[next]);$('today').hidden=false;$('today').textContent='오늘의 사무실'},1300);
 }
 function sheet(title,msg,facts,go){
-  $('title').textContent=title;$('msg').textContent=msg;
+  rankAt++;$('title').textContent=title;$('msg').textContent=msg;
   $('facts').innerHTML=facts.map(([a,b])=>`<div><b>${a}</b><span>${b}</span></div>`).join('');
-  $('facts').hidden=$('copy').hidden=false;$('about').hidden=$('fresh').hidden=$('today').hidden=$('save').hidden=$('camp').hidden=$('learn').hidden=$('cardBox').hidden=true;$('copy').textContent=SHARE?'글로 공유':'글로 복사';
+  $('facts').hidden=$('copy').hidden=false;$('about').hidden=$('rankLine').hidden=$('ranks').hidden=$('fresh').hidden=$('today').hidden=$('save').hidden=$('camp').hidden=$('learn').hidden=$('cardBox').hidden=true;$('copy').textContent=SHARE?'글로 공유':'글로 복사';
   $('go').textContent=go;$('sheet').hidden=false;$('sheet').scrollTop=0;$('go').focus({preventScroll:true});
 }
 
@@ -462,6 +483,61 @@ function playDaily(){
   daily=todayInfo();day=DAILY_DAY;carry0=0;brief();
 }
 function playCamp(){if(teach('start'))return;({day,total,tries,carry0,low}=camp||nextRun());daily=camp=null;brief()}
+
+/* 순위: 오늘의 사무실에서 지금까지 낸 가장 좋은 결과로 난이도마다 줄을 세운다(날마다 새로 시작하지 않는다). 서버 코드는 '순위 서버/worker.js'. RANK가 비어 있으면 순위 화면이 모두 숨는다
+   가입은 없다. 기기에 만든 임의의 번호(sneak-id)로 같은 사람인지 알아보고, 이 번호는 다른 사람에게 보여주지 않는다 */
+const RANK='https://rank.mollae-toegeun.workers.dev';
+const RANKED=!!RANK&&location.protocol==='https:'&&!window.claude;
+const NAME_OK=/^[가-힣ㄱ-ㅎㅏ-ㅣa-zA-Z0-9 ]{1,10}$/,tidy=v=>v.normalize('NFC').replace(/\s+/g,' ').trim();
+let myId='',myName='',runP=null,rankAt=0,boardLv=1,boardAt=0;
+function whoAmI(){                                  // 게임 난수를 건드리지 않게 따로 뽑는다
+  const any=a=>a[Math.floor(Math.random()*a.length)];
+  myId=store.get('id','');if(!/^[0-9a-f-]{36}$/.test(myId)){const h=[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,'0')).join('');myId=h.replace(/^(.{8})(.{4})(.{4})(.{4})/,'$1-$2-$3-$4-');store.set('id',myId)}
+  myName=store.get('name','');if(!NAME_OK.test(myName)){myName=any(['졸린','배고픈','눈치빠른','조용한','재빠른','지친','수상한','용감한'])+' '+any(['인턴','사원','대리','과장','신입','막내']);store.set('name',myName)}
+}
+async function ask(call,body){
+  const stop=new AbortController(),timer=setTimeout(()=>stop.abort(),8000);
+  try{
+    const r=await fetch(RANK+'/'+call,{method:'POST',body:JSON.stringify({id:myId,name:myName,...body}),credentials:'omit',referrerPolicy:'no-referrer',keepalive:true,signal:stop.signal}),q=await r.json();
+    if(!r.ok)throw Error(q.error);return q;
+  }finally{clearTimeout(timer)}
+}
+const rankStart=()=>{runP=RANKED?ask('start',{level,key:daily.key}).catch(()=>null):null};
+async function rankFinish(rec){const run=await runP;if(!run)throw Error('run');const send=()=>ask('finish',{run:run.run,kind:rec.kind,left:rec.left,t:rec.t});try{return await send()}catch(e){if(e.message==='record')throw e;return send()}}
+async function rankLine(p,lv=level){                // 결과 화면에 '몇 명 중 몇 등'을 붙인다
+  const no=++rankAt,el=$('rankLine');if(!RANKED)return;
+  el.textContent='전체 등수를 확인하고 있어요…';el.hidden=$('ranks').hidden=false;
+  let q=null,lost=false;try{q=p?await p:null}catch{lost=true}
+  if(!q)try{const b=await ask('board',{level:lv});q=b.me&&{rank:b.me.rank,total:b.total}}catch{lost=true}
+  if(no!==rankAt)return;
+  if(q){el.innerHTML=`전체 ${LEVELS[lv].name} ${q.total}명 중 <b>${q.rank}등</b><br><small>${lost?'이번 판은 순위에 올리지 못했어요.':'지금까지 내 최고 기록 기준이에요.'}</small>`;shareText+=`\n전체 ${q.total}명 중 ${q.rank}등`}
+  else el.textContent=lost?'순위 서버에 연결하지 못해 이번 판은 순위에 올리지 못했어요.':'아직 순위에 오른 기록이 없어요.';
+}
+const paintName=()=>{$('whoName').textContent='닉네임: '+myName;$('nameIn').value=myName};
+function openBoard(lv=level,typing=false){
+  boardLv=lv;$('nameSay').textContent='순위표에 보이는 이름이에요. 실명은 쓰지 마세요.';paintName();$('board').hidden=false;$('board').scrollTop=0;fillBoard();
+  (typing?$('nameIn'):$('rClose')).focus({preventScroll:true});if(typing)$('nameIn').select();
+}
+async function fillBoard(){
+  const no=++boardAt,lv=boardLv,ol=$('rList');[...$('rLevels').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===lv));
+  $('rSay').textContent='순위를 불러오고 있어요…';ol.textContent='';
+  let q;try{q=await ask('board',{level:lv})}catch{if(no===boardAt)$('rSay').textContent='순위를 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.';return}
+  if(no!==boardAt)return;
+  $('rSay').textContent=q.total?`${LEVELS[lv].name} · 모두 ${q.total}명`+(q.me?`, 나는 ${q.me.rank}등`:''):`${LEVELS[lv].name} · 아직 아무도 없어요. 첫 기록을 남겨 보세요.`;
+  const row=(r,gap)=>{
+    const li=document.createElement('li'),add=(tag,v,to=li)=>{const e=document.createElement(tag);e.textContent=v;to.append(e);return e};
+    li.className=(r.me?'me':'')+(gap?' gap':'');add('b',r.rank+'등');const n=add('span',r.name);if(q.top.some(o=>o.name===r.name&&o.tag!==r.tag))add('small','#'+r.tag,n);if(r.me)add('small','나',n);
+    add('i',r.kind==='win'?r.left?`${r.left}개 남기고 퇴근`:r.t.toFixed(1)+'초':r.kind==='late'?'회식':'야근');ol.append(li)};
+  q.top.forEach(r=>row(r));if(q.me&&!q.top.some(r=>r.me))row(q.me,true);
+}
+const closeBoard=()=>{boardAt++;$('board').hidden=true;(mode==='brief'?$('leave'):$('go')).focus({preventScroll:true})};
+async function saveName(e){
+  e.preventDefault();const v=tidy($('nameIn').value),say=$('nameSay');
+  if(!NAME_OK.test(v)){say.textContent='한글, 영문, 숫자로 1~10자까지 쓸 수 있어요.';return}
+  say.textContent='저장하고 있어요…';
+  try{await ask('name',{name:v})}catch(q){say.textContent=q.message==='name'?'쓸 수 없는 닉네임이에요. 다른 이름을 써 주세요.':'저장하지 못했어요. 잠시 뒤 다시 해 주세요.';return}
+  myName=v;store.set('name',v);paintName();say.textContent='저장했어요.';$('nameIn').blur();fillBoard();
+}
 
 /* 첫 1분 안내: 처음 온 사람은 진짜 판 전에 부장 앞에서 걷기, 멈추기, 일하기, 갖다주기를 해본다. 시계는 가지 않고 들켜도 다시 한다 */
 let lesson=null,taught=store.get('taught',false)||!!store.get('run3',null)||!!store.get('daily',null)||LEVELS.some(q=>Object.keys(store.get('best4'+q.key,{})).length);
@@ -520,6 +596,7 @@ function brief(){
   $('bNote').textContent=(carry0?`어제 남긴 일 ${carry0}개가 더해졌어요. `:'')+'다 끝내고 로비로 퇴근하세요. ♥ 동료 부탁은 안 해도 되지만, 해주면 들켜도 한 번 봐줘요.';
   [...$('levels').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===level));$('lvSay').textContent=L().say;
   $('leave').textContent=!daily?'시작하기':n>0?`시작하기 (${n}번 남음)`:'오늘 결과 보기';
+  $('who').hidden=!daily||!RANKED;paintName();
   $('brief').hidden=false;$('brief').scrollTop=0;$('leave').focus({preventScroll:true});
 }
 function setLevel(i){if(i<0||i>2||i===level)return;level=i;store.set('level',level);best=store.get('best4'+L().key,{});brief();$('live').textContent=`난이도 ${L().name}. ${L().say}`}
@@ -527,7 +604,7 @@ function depart(){
   if(mode!=='brief')return;$('leave').blur();
   if(daily){const q=todayRec(daily.key),a=slot(q);if(a.tries>=TRIES){$('brief').hidden=true;mode='ready';return showDaily(q,a.best)}a.tries++;store.set('daily',q)}   // 시작할 때 횟수를 쓴다(새로고침으로 되돌릴 수 없게)
   else tries++;
-  count('s'+level);if(daily)count('d');
+  count('s'+level);if(daily){count('d');rankStart()}
   const from=$('bList').getBoundingClientRect();$('brief').hidden=true;mode='fly';hud();
   const go=()=>{hits=[];mode='play'},el=$('list'),to=el.getBoundingClientRect();
   if(CALM||!el.animate)return go();
@@ -541,9 +618,9 @@ function finishDaily(kind){
   const all=tasks.filter(q=>q.own).length,rec={kind,no:daily.no,key:daily.key,t,rank:1+mates.filter(m=>m.out).length,left:left(),all,helped,spots,cool,level,by:by?BOSSES.indexOf(by):0,log};
   const q=todayRec(daily.key),a=slot(q),better=!a.best||worth(rec)<worth(a.best);if(better)a.best=rec;
   if(kind==='win'&&!rec.left&&q.lastWin!==daily.key){const y=new Date(Date.parse(daily.key)-864e5).toISOString().slice(0,10);q.streak=q.lastWin===y?q.streak+1:1;q.lastWin=daily.key}
-  store.set('daily',q);
+  store.set('daily',q);const mine=RANKED?rankFinish(rec):null;mine?.catch(()=>{});
   if(kind==='win')[523,659,784,1046].forEach((f,i)=>beep(f,.18,'square',.06,i*.09));else{shake=.4;beep(110,.5,'sawtooth',.12);beep(82,.7,'sawtooth',.12,.12);buzz([60,40,120])}
-  $('live').textContent=headline(rec);setTimeout(()=>showDaily(q,rec,better),1300);
+  $('live').textContent=headline(rec);setTimeout(()=>showDaily(q,rec,better,mine),1300);
 }
 const headline=q=>q.kind==='win'?(q.left?`일 ${q.left}개 남기고 ${clockText(q.t)} 도망`:`${clockText(q.t)} 퇴근 성공`):q.kind==='late'?'18:30 회식 끌려감':`${clockText(q.t)} 야근 확정`;
 /* 별명은 실제 플레이 기록으로만 정한다 */
@@ -554,14 +631,14 @@ function dailyText(q){
   return `[몰래 퇴근] 오늘의 사무실 #${q.no} (${d}) ${lvName(q)}\n${headline(q)} · ${nick(q)}\n${'✅'.repeat(q.all-q.left)}${'⬜'.repeat(q.left)} 부탁 ${q.helped} · 들킴 ${q.spots}${q.kind==='win'&&!q.left?` · ${q.rank}등`:''}`;
 }
 let cardRec=null;
-function showDaily(q,rec,better=true){
+function showDaily(q,rec,better=true,mine=null){
   const n=TRIES-slot(q).tries,b=slot(q).best||rec;next=n>0?'daily':'camp';
-  if(!b){sheet(`${L().name} 도전을 다 썼어요`,'도중에 나간 판도 한 번으로 셉니다. 내일 새 사무실이 열립니다.',[[`${TRIES}/${TRIES}`,'도전'],['내일','다음 사무실']],'월~금 도전하기');$('copy').hidden=true;return other()}
+  if(!b){sheet(`${L().name} 도전을 다 썼어요`,'도중에 나간 판도 한 번으로 셉니다. 내일 새 사무실이 열립니다.',[[`${TRIES}/${TRIES}`,'도전'],['내일','다음 사무실']],'월~금 도전하기');$('copy').hidden=true;other();return rankLine(null)}
   shareText=dailyText(b);cardRec=b;
   sheet(headline(rec),(better?`오늘의 별명: ${nick(rec)}.`:`이번 판은 ${nick(rec)}. 카드는 오늘 가장 좋은 결과로 남아요.`)+(n?` ${L().name}은 오늘 ${n}번 더 할 수 있어요.`:` ${L().name}은 오늘 다 했어요. 내일 새 사무실이 열립니다.`),
     [[`${rec.all-rec.left}/${rec.all}`,'끝낸 일'],[rec.spots+'번','들킴'],[q.streak+'일','연속 칼퇴']],n?'다시 도전':'월~금 도전하기');
   cardImage(b);$('cardImg').alt='결과 카드. '+shareText.replace(/\n/g,', ');
-  $('cardBox').hidden=$('save').hidden=false;$('camp').hidden=!n;$('save').textContent=SHARE?'카드 공유':'카드 저장';if(!n)other();
+  $('cardBox').hidden=$('save').hidden=false;$('camp').hidden=!n;$('save').textContent=SHARE?'카드 공유':'카드 저장';if(!n)other();rankLine(mine);
 }
 const other=()=>{$('today').hidden=false;$('today').textContent='다른 난이도'};
 /* 한글 웹글꼴은 글자 묶음별로 받아오므로, 카드에 쓸 글자를 먼저 불러온 뒤 그린다(늦으면 3초 뒤 그냥 그린다) */
@@ -1052,14 +1129,14 @@ for(const b of $('btns').children){
 addEventListener('pointerdown',e=>{if(e.pointerType==='touch')touch=true},true);
 addEventListener('blur',letGo);
 $('quit').addEventListener('pointerdown',e=>{e.preventDefault();quitJob()});$('quit').onclick=quitJob;
-addEventListener('keydown',e=>{if(e.code==='Escape'){if(lesson&&!job)lessonEnd(false);else quitJob()}});
+addEventListener('keydown',e=>{if(e.code==='Escape'){if(!$('board').hidden)closeBoard();else if(lesson&&!job)lessonEnd(false);else quitJob()}});
 $('skip').onclick=()=>{if(lesson)lessonEnd(false)};
 /* 휴대폰 브라우저의 확대 막기: 버튼을 빠르게 두드리면 '두 번 탭 확대'가, 패드와 버튼을 같이 누르면 '두 손가락 확대'가 걸린다.
    아이폰은 user-scalable=no를 무시하므로 터치 기본 동작을 직접 막는다(pointer 이벤트는 그대로 온다) */
-const ACTIVE={passive:false},panel=e=>e.target.closest?.('#sheet,#brief,#mute,#guide');
+const ACTIVE={passive:false},panel=e=>e.target.closest?.('#sheet,#brief,#mute,#guide,#board');
 document.addEventListener('touchstart',e=>{if(e.cancelable&&(e.touches.length>1||!panel(e)))e.preventDefault()},ACTIVE);
 document.addEventListener('touchmove',e=>{if(e.cancelable&&(e.touches.length>1||!panel(e)))e.preventDefault()},ACTIVE);
-let tapAt=0;document.addEventListener('touchend',e=>{const n=Date.now();if(e.cancelable&&(!panel(e)||n-tapAt<350&&!e.target.closest('button')))e.preventDefault();tapAt=n},ACTIVE);
+let tapAt=0;document.addEventListener('touchend',e=>{const n=Date.now();if(e.cancelable&&(!panel(e)||n-tapAt<350&&!e.target.closest('button,input')))e.preventDefault();tapAt=n},ACTIVE);
 for(const n of['gesturestart','gesturechange','dblclick'])document.addEventListener(n,e=>e.preventDefault(),ACTIVE);
 // 그래도 확대됐다면 viewport를 다시 써서 원래 크기로 돌린다
 const vv=window.visualViewport,vm=document.querySelector('meta[name=viewport]'),vm0=vm.content;let vvT=0;
@@ -1071,9 +1148,10 @@ addEventListener('keyup',e=>{const k=KEYMAP[e.code];if(k)K[k]=false});
 $('go').addEventListener('keydown',e=>{if(e.repeat)e.preventDefault()});
 $('go').onclick=()=>{$('go').blur();next==='daily'?playDaily():playCamp()};
 $('today').onclick=()=>{$('today').blur();playDaily()};$('camp').onclick=()=>{$('camp').blur();playCamp()};$('learn').onclick=()=>{$('learn').blur();taught=false;teach('start')};$('save').onclick=shareCard;
+$('ranks').onclick=()=>openBoard();$('rename').onclick=()=>openBoard(level,true);$('rClose').onclick=closeBoard;$('nameForm').onsubmit=saveName;[...$('rLevels').children].forEach((b,i)=>b.onclick=()=>{boardLv=i;fillBoard()});
 $('leave').onclick=depart;[...$('levels').children].forEach((b,i)=>b.onclick=()=>setLevel(i));
 $('leave').addEventListener('keydown',e=>{if(e.repeat)e.preventDefault()});
-addEventListener('keydown',e=>{if(mode==='brief'&&(e.code==='ArrowLeft'||e.code==='ArrowRight')){e.preventDefault();if(!e.repeat)setLevel(level+(e.code==='ArrowLeft'?-1:1))}});
+addEventListener('keydown',e=>{if(mode==='brief'&&$('board').hidden&&(e.code==='ArrowLeft'||e.code==='ArrowRight')){e.preventDefault();if(!e.repeat)setLevel(level+(e.code==='ArrowLeft'?-1:1))}});
 $('fresh').onclick=()=>{store.set('run3',null);next='reset';playCamp();$('fresh').blur()};
 const SHARE=!!navigator.share&&matchMedia('(pointer:coarse)').matches;
 // 배포된 주소에서 열렸을 때만 공유 글에 주소를 붙인다
@@ -1094,6 +1172,7 @@ function boot(d){
   if(d&&d.day>=0&&d.day<5){day=d.day;total=d.total||0;tries=d.tries||0;carry0=d.carry0||0;low=d.low??(d.day?1:2)}
   level=[0,1,2].includes(store.get('level',1))?store.get('level',1):1;best=store.get('best4'+L().key,{});$('day').textContent=DAYS[day];muteText();size();countVisit();
   $('learn').hidden=!taught;
+  if(RANKED){whoAmI();$('ranks').hidden=false;$('privacy').textContent='방문과 플레이 횟수는 익명으로 셉니다. 오늘의 사무실은 닉네임과 최고 기록을 전체 순위에 올립니다.'}
   if(!taught)$('msg').innerHTML='오늘 할 일을 다 끝내고, <b>상사 눈을 피해</b> 퇴근하세요.<br>처음이니까 1분 연습부터 시작할게요.';
   else if(touch)$('msg').firstElementChild.textContent='왼쪽 패드로 움직이고, 오른쪽 버튼으로 행동.';
   requestAnimationFrame(frame)}
